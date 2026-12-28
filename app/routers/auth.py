@@ -12,10 +12,22 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, db: Session = Depends(get_db)):
-    # TODO 1: check if the email already exists -> 400/409
-    # TODO 2: create User with hash_password(data.password), role="user"
-    # TODO 3: add, commit, refresh, return the user
-    raise NotImplementedError
+    existing = db.query(User).filter(User.email == data.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    new_user = User(
+        name=data.name,
+        email=data.email,
+        password_hash=hash_password(data.password),
+        role="user",
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+    
+    
 
 
 @router.post("/login", response_model=Token)
