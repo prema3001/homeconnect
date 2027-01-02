@@ -21,8 +21,16 @@ def get_current_user(
     if payload is None:
         raise credentials_error
 
-    # TODO: read user id from payload["sub"], load the user from the DB,
-    #       raise credentials_error if the user does not exist
+    user_id = payload.get("sub")
+    if user_id is None:
+        raise credentials_error
+
+    user = db.query(User).filter(User.id == int(user_id)).first()
+    if user is None:
+        raise credentials_error
+
+    return user,
+    
     raise credentials_error
 
 
