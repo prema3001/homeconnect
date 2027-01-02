@@ -32,11 +32,16 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    # form.username holds the email
-    # TODO 1: find user by email
-    # TODO 2: verify password
-    # TODO 3: on failure return the SAME generic 401 message whether the
-    #         email or the password was wrong (don't reveal which)
-    # TODO 4: return Token(access_token=create_access_token(user.id, user.role))
+    user = db.query(User).filter(User.email == form.username).first()
+
+    if not user or not verify_password(form.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+        )
+
+    token = create_access_token(user.id, user.role)
+    return Token(access_token=token)
+
     # TODO 5: add rate limiting to this endpoint (slowapi)
-    raise NotImplementedError
+   
